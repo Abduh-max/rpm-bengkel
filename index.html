@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1d21">
+<title>RPM Bengkel</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#15181b;
+    --panel:#1e2226;
+    --panel-raised:#252a2f;
+    --line:#33393f;
+    --amber:#f0a83c;
+    --amber-dim:#8a6428;
+    --blue:#4a7fa5;
+    --text:#e8e4d8;
+    --muted:#8b9096;
+    --danger:#c1443c;
+    --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Roboto Mono", Consolas, monospace;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at top, #1c2024 0%, var(--bg) 60%);
+    color:var(--text);
+    font-family:var(--font-sans);
+    min-height:100vh;
+    padding:20px 16px 40px;
+    display:flex;
+    justify-content:center;
+  }
+  .app{
+    width:100%;
+    max-width:440px;
+  }
+  header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom:18px;
+    padding-bottom:14px;
+    border-bottom:1px solid var(--line);
+  }
+  header h1{
+    font-size:15px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    font-weight:700;
+    margin:0;
+    color:var(--text);
+  }
+  header .plate{
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--amber-dim);
+    letter-spacing:0.05em;
+  }
+
+  /* mode switch (bubut / milling) */
+  .mode-switch{
+    display:flex;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:4px;
+    margin-bottom:16px;
+  }
+  .mode-switch button{
+    flex:1;
+    padding:10px 8px;
+    border:none;
+    background:transparent;
+    color:var(--muted);
+    font-family:var(--font-sans);
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:0.03em;
+    border-radius:7px;
+    cursor:pointer;
+    transition:background .15s, color .15s;
+  }
+  .mode-switch button.active{
+    background:var(--amber);
+    color:#1a1508;
+  }
+
+  /* gauge */
+  .gauge-wrap{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:20px 16px 12px;
+    margin-bottom:14px;
+    text-align:center;
+    position:relative;
+  }
+  .gauge-wrap::before{
+    content:"PUTARAN SPINDLE";
+    position:absolute;
+    top:14px; left:16px;
+    font-size:10px;
+    letter-spacing:0.16em;
+    color:var(--muted);
+    font-weight:700;
+  }
+  svg#gauge{ width:100%; max-width:280px; height:auto; margin-top:10px; }
+  #needle{
+    transform-origin: 150px 150px;
+    transition: transform 0.6s cubic-bezier(.34,1.2,.4,1);
+  }
+  .readout{
+    font-family:var(--font-mono);
+    font-weight:700;
+    font-size:44px;
+    letter-spacing:0.02em;
+    color:var(--amber);
+    text-shadow: 0 0 18px rgba(240,168,60,0.35);
+    margin-top:-18px;
+    line-height:1;
+  }
+  .readout span{ font-size:16px; color:var(--muted); font-weight:600; margin-left:6px;}
+  .readout-note{
+    font-size:11px;
+    color:var(--muted);
+    margin-top:6px;
+    font-family:var(--font-mono);
+  }
+
+  /* input card */
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .card h2{
+    font-size:10px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0 0 12px;
+    font-weight:700;
+  }
+  .field{ margin-bottom:14px; }
+  .field:last-child{ margin-bottom:0; }
+  .field label{
+    display:block;
+    font-size:12.5px;
+    color:var(--text);
+    margin-bottom:6px;
+    font-weight:600;
+  }
+  .field .hint{ color:var(--muted); font-weight:400; }
+  .input-row{
+    display:flex;
+    align-items:center;
+    background:var(--panel-raised);
+    border:1px solid var(--line);
+    border-radius:9px;
+    overflow:hidden;
+  }
+  .input-row input{
+    flex:1;
+    min-width:0;
+    background:transparent;
+    border:none;
+    outline:none;
+    color:var(--text);
+    font-family:var(--font-mono);
+    font-size:17px;
+    padding:11px 12px;
+  }
+  .input-row .unit{
+    padding:0 12px;
+    color:var(--muted);
+    font-size:12px;
+    font-family:var(--font-mono);
+    border-left:1px solid var(--line);
+    align-self:stretch;
+    display:flex;
+    align-items:center;
+    background:rgba(0,0,0,0.15);
+  }
+
+  /* material chips */
+  .chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .chip{
+    padding:8px 12px;
+    background:var(--panel-raised);
+    border:1px solid var(--line);
+    border-radius:20px;
+    font-size:12px;
+    color:var(--text);
+    cursor:pointer;
+    font-weight:600;
+    transition:border-color .15s, color .15s;
+  }
+  .chip.active{
+    border-color:var(--amber);
+    color:var(--amber);
+  }
+  .tool-toggle{
+    display:flex;
+    gap:8px;
+    margin-top:10px;
+  }
+  .tool-toggle button{
+    flex:1;
+    padding:8px;
+    background:var(--panel-raised);
+    border:1px solid var(--line);
+    border-radius:8px;
+    color:var(--muted);
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .tool-toggle button.active{
+    border-color:var(--blue);
+    color:var(--blue);
+  }
+
+  .warn{
+    display:none;
+    background:rgba(193,68,60,0.12);
+    border:1px solid rgba(193,68,60,0.4);
+    color:#e28d85;
+    font-size:12px;
+    padding:10px 12px;
+    border-radius:9px;
+    margin-bottom:14px;
+    font-weight:600;
+  }
+  .warn.show{ display:block; }
+
+  footer{
+    text-align:center;
+    font-size:10.5px;
+    color:var(--muted);
+    letter-spacing:0.05em;
+    margin-top:6px;
+    font-family:var(--font-mono);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <h1>RPM Bengkel</h1>
+    <div class="plate">Cutting Speed &amp; RPM</div>
+  </header>
+
+  <div class="mode-switch">
+    <button id="mode-bubut" class="active">BUBUT (TURNING)</button>
+    <button id="mode-milling">MILLING (FRAIS)</button>
+  </div>
+
+  <div class="gauge-wrap">
+    <svg id="gauge" viewBox="0 0 300 190">
+      <!-- outer tick arc -->
+      <g id="ticks"></g>
+      <!-- needle -->
+      <g id="needle">
+        <line x1="150" y1="150" x2="150" y2="45" stroke="#f0a83c" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="150" cy="150" r="9" fill="#f0a83c"/>
+      </g>
+    </svg>
+    <div class="readout"><span id="rpm-value">0</span><span>RPM</span></div>
+    <div class="readout-note" id="scale-note">skala 0–3000 rpm</div>
+  </div>
+
+  <div class="warn" id="warn-box"></div>
+
+  <div class="card">
+    <h2 id="diameter-label">Diameter Benda Kerja</h2>
+    <div class="field">
+      <div class="input-row">
+        <input type="number" id="diameter" inputmode="decimal" placeholder="cth. 25" min="0" step="any">
+        <div class="unit">mm</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Material &amp; Alat Potong</h2>
+    <div class="field">
+      <label>Jenis Material <span class="hint">(pilih untuk isi otomatis)</span></label>
+      <div class="chips" id="material-chips"></div>
+    </div>
+    <div class="field" style="margin-bottom:0;">
+      <label>Jenis Pahat/Alat Potong</label>
+      <div class="tool-toggle">
+        <button id="tool-hss" class="active" data-mult="1">HSS</button>
+        <button id="tool-carbide" data-mult="2.5">CARBIDE</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="vc-label">Cutting Speed (Vc)</h2>
+    <div class="field" style="margin-bottom:0;">
+      <div class="input-row">
+        <input type="number" id="vc" inputmode="decimal" placeholder="cth. 30" min="0" step="any">
+        <div class="unit">m/min</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Rumus: n = (1000 × Vc) / (π × D) &nbsp;•&nbsp; Nilai Vc adalah acuan umum, sesuaikan dengan kondisi mesin &amp; alat kamu</footer>
+</div>
+
+<script>
+(function(){
+  const state = { mode: 'bubut', toolMult: 1 };
+
+  // Reference cutting speeds (m/min) for HSS tools — multiplied by tool factor for carbide
+  const materials = [
+    { name: 'Baja Lunak', vc: 30 },
+    { name: 'Baja Karbon Sedang', vc: 25 },
+    { name: 'Stainless Steel', vc: 18 },
+    { name: 'Besi Cor', vc: 22 },
+    { name: 'Aluminium', vc: 80 },
+    { name: 'Kuningan', vc: 55 },
+  ];
+
+  const diameterInput = document.getElementById('diameter');
+  const vcInput = document.getElementById('vc');
+  const rpmValueEl = document.getElementById('rpm-value');
+  const scaleNoteEl = document.getElementById('scale-note');
+  const warnBox = document.getElementById('warn-box');
+  const diameterLabel = document.getElementById('diameter-label');
+  const vcLabel = document.getElementById('vc-label');
+  const chipsWrap = document.getElementById('material-chips');
+  const needle = document.getElementById('needle');
+  const ticksWrap = document.getElementById('ticks');
+
+  const modeBubut = document.getElementById('mode-bubut');
+  const modeMilling = document.getElementById('mode-milling');
+  const toolHss = document.getElementById('tool-hss');
+  const toolCarbide = document.getElementById('tool-carbide');
+
+  let selectedMaterialVc = null;
+
+  function buildChips(){
+    chipsWrap.innerHTML = '';
+    materials.forEach((m, idx) => {
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.textContent = m.name;
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        selectedMaterialVc = m.vc;
+        applyMaterialVc();
+      });
+      chipsWrap.appendChild(chip);
+    });
+  }
+
+  function applyMaterialVc(){
+    if (selectedMaterialVc !== null){
+      const adjusted = selectedMaterialVc * state.toolMult;
+      vcInput.value = Math.round(adjusted * 10) / 10;
+      calculate();
+    }
+  }
+
+  function buildTicks(){
+    // semi-circle gauge from 210deg to -30deg (240 degree sweep), center 150,150 radius 105
+    ticksWrap.innerHTML = '';
+    const cx = 150, cy = 150, rOuter = 108, rInnerMajor = 92, rInnerMinor = 98;
+    const startDeg = 210, endDeg = -30;
+    const steps = 12;
+    for (let i = 0; i <= steps; i++){
+      const deg = startDeg + (endDeg - startDeg) * (i/steps);
+      const rad = deg * Math.PI/180;
+      const isMajor = i % 3 === 0;
+      const rInner = isMajor ? rInnerMajor : rInnerMinor;
+      const x1 = cx + rInner * Math.cos(rad);
+      const y1 = cy - rInner * Math.sin(rad);
+      const x2 = cx + rOuter * Math.cos(rad);
+      const y2 = cy - rOuter * Math.sin(rad);
+      const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+      line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+      line.setAttribute('stroke', isMajor ? '#f0a83c' : '#4a4f55');
+      line.setAttribute('stroke-width', isMajor ? 3 : 1.5);
+      ticksWrap.appendChild(line);
+    }
+    // outer arc
+    const arc = document.createElementNS('http://www.w3.org/2000/svg','path');
+    const sRad = startDeg*Math.PI/180, eRad = endDeg*Math.PI/180;
+    const sx = cx + rOuter*Math.cos(sRad), sy = cy - rOuter*Math.sin(sRad);
+    const ex = cx + rOuter*Math.cos(eRad), ey = cy - rOuter*Math.sin(eRad);
+    arc.setAttribute('d', `M ${sx} ${sy} A ${rOuter} ${rOuter} 0 1 1 ${ex} ${ey}`);
+    arc.setAttribute('fill','none');
+    arc.setAttribute('stroke','#33393f');
+    arc.setAttribute('stroke-width','2');
+    ticksWrap.insertBefore(arc, ticksWrap.firstChild);
+  }
+
+  function setNeedle(rpm, maxScale){
+    const startDeg = 210, endDeg = -30;
+    const frac = Math.max(0, Math.min(1, rpm / maxScale));
+    const deg = startDeg + (endDeg - startDeg) * frac;
+    // needle svg default points straight up (toward 90deg in math convention); rotate accordingly
+    const rotation = 90 - deg;
+    needle.style.transform = `rotate(${rotation}deg)`;
+  }
+
+  function niceScale(rpm){
+    if (rpm <= 0) return 3000;
+    const candidates = [500, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 10000, 15000, 20000];
+    for (const c of candidates){ if (rpm <= c * 0.9) return c; }
+    return Math.ceil(rpm / 1000) * 1000;
+  }
+
+  function calculate(){
+    const D = parseFloat(diameterInput.value);
+    const Vc = parseFloat(vcInput.value);
+
+    if (!D || D <= 0 || !Vc || Vc <= 0){
+      rpmValueEl.textContent = '0';
+      warnBox.classList.remove('show');
+      setNeedle(0, 3000);
+      scaleNoteEl.textContent = 'skala 0–3000 rpm';
+      return;
+    }
+
+    const rpm = (1000 * Vc) / (Math.PI * D);
+    const rounded = Math.round(rpm);
+    rpmValueEl.textContent = rounded.toLocaleString('id-ID');
+
+    const scale = niceScale(rounded);
+    scaleNoteEl.textContent = `skala 0–${scale.toLocaleString('id-ID')} rpm`;
+    setNeedle(rounded, scale);
+
+    if (rounded > 6000){
+      warnBox.textContent = 'RPM sangat tinggi — cek ulang satuan diameter (mm) dan Vc (m/min), atau pastikan mesin kamu sanggup di putaran ini.';
+      warnBox.classList.add('show');
+    } else {
+      warnBox.classList.remove('show');
+    }
+  }
+
+  function setMode(mode){
+    state.mode = mode;
+    if (mode === 'bubut'){
+      modeBubut.classList.add('active');
+      modeMilling.classList.remove('active');
+      diameterLabel.textContent = 'Diameter Benda Kerja';
+    } else {
+      modeMilling.classList.add('active');
+      modeBubut.classList.remove('active');
+      diameterLabel.textContent = 'Diameter Pahat/Cutter';
+    }
+  }
+
+  function setTool(tool){
+    if (tool === 'hss'){
+      toolHss.classList.add('active');
+      toolCarbide.classList.remove('active');
+      state.toolMult = 1;
+    } else {
+      toolCarbide.classList.add('active');
+      toolHss.classList.remove('active');
+      state.toolMult = 2.5;
+    }
+    applyMaterialVc();
+  }
+
+  modeBubut.addEventListener('click', () => setMode('bubut'));
+  modeMilling.addEventListener('click', () => setMode('milling'));
+  toolHss.addEventListener('click', () => setTool('hss'));
+  toolCarbide.addEventListener('click', () => setTool('carbide'));
+  diameterInput.addEventListener('input', calculate);
+  vcInput.addEventListener('input', calculate);
+
+  buildChips();
+  buildTicks();
+  setNeedle(0, 3000);
+
+  // register service worker for offline use
+  if ('serviceWorker' in navigator){
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
